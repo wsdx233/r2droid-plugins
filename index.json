@@ -1,16 +1,17 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-04-27T00:00:00Z",
+  "generatedAt": "2026-11-28T00:00:00Z",
   "plugins": [
     {
       "id": "r2mcp",
       "name": "R2MCP Manager",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "description": "run r2mcp and proxy it to httpstream",
       "author": "Wsdx233",
-      "downloadUrl": "https://github.com/wsdx233/r2droid-plugins/releases/download/v1.0.0/r2mcp.zip",
-      "sha256": "3f97f201a766999f0b6bdf093502d537ec65f7976f8210f98ad6700c8bc44709",
-      "manifestPath": "manifest.json"
+      "downloadUrl": "https://github.com/wsdx233/r2droid-plugins/releases/download/v1.0.1/r2mcp.zip",
+      "sha256": "6cddbda989798ad3e7585f3c3afe2757d198525117e81e493ecc65a6567c9765",
+      "manifestPath": "manifest.json",
+      "min_version": "0.4.0"
     },
     {
       "id": "il2cpp-r2",

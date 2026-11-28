@@ -365,6 +365,7 @@
     const PREPARE_SESSION_ID = 'r2mcp-prepare';
     const PREPARE_CMD = 'chmod +x ./data/mcp-proxy ./data/r2mcp';
     const START_CMD = './data/mcp-proxy --port 8990 --host 0.0.0.0 --transport streamable-http -- r2mcp';
+    let starting = false;
 
     function now() {
       return new Date().toLocaleTimeString();
@@ -428,8 +429,45 @@
       });
     }
 
-    function startProxy() {
+    function launchProxyAfterPrepare() {
       safeCall(() => {
+        const prepareLog = host().procRead(PREPARE_SESSION_ID, 120, 200);
+        if (prepareLog) {
+          appendLog('[prepare-log]\n' + prepareLog);
+        }
+        appendLog('[prepare-stop] ' + host().procStop(PREPARE_SESSION_ID));
+
+        const ret = host().procStart(SESSION_ID, START_CMD);
+        appendLog('[start] ' + ret);
+        setLastAction('启动指令已发送');
+        refreshStatus();
+        setTimeout(() => {
+          readLogs();
+          refreshStatus();
+        }, 300);
+        setTimeout(() => {
+          readLogs();
+          refreshStatus();
+        }, 1200);
+      });
+      starting = false;
+    }
+
+    function waitPrepareAndLaunch(deadlineMs) {
+      const alive = safeCall(() => String(host().procAlive(PREPARE_SESSION_ID)).trim() === 'true');
+      if (alive === true && Date.now() < deadlineMs) {
+        setTimeout(() => waitPrepareAndLaunch(deadlineMs), 50);
+        return;
+      }
+      launchProxyAfterPrepare();
+    }
+
+    function startProxy() {
+      if (starting) {
+        return;
+      }
+      starting = true;
+      const ok = safeCall(() => {
         appendLog('--- 启动流程开始 ---');
 
         const stopRet = host().procStop(SESSION_ID);
@@ -439,22 +477,12 @@
         appendLog('[prepare-start] ' + prepareRet);
         setLastAction('执行 chmod 权限准备中');
 
-        setTimeout(() => {
-          safeCall(() => {
-            const prepareLog = host().procRead(PREPARE_SESSION_ID, 120, 200);
-            if (prepareLog) {
-              appendLog('[prepare-log]\n' + prepareLog);
-            }
-            appendLog('[prepare-stop] ' + host().procStop(PREPARE_SESSION_ID));
-
-            const ret = host().procStart(SESSION_ID, START_CMD);
-            appendLog('[start] ' + ret);
-            setLastAction('启动指令已发送');
-            refreshStatus();
-            setTimeout(readLogs, 150);
-          });
-        }, 150);
+        setTimeout(() => waitPrepareAndLaunch(Date.now() + 5000), 50);
+        return true;
       });
+      if (!ok) {
+        starting = false;
+      }
     }
 
     function stopProxy() {
